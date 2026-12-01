@@ -1,0 +1,123 @@
+<!doctype html>
+<!--
+  Copyright 2026 Fabio Temporiti
+  SPDX-License-Identifier: EUPL-1.2
+-->
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Quizzone: vota</title>
+<link rel="icon" href="data:,">
+<style>
+  /* Stessi colori del tabellone; carattere di sistema, così la pagina non dipende da nulla. */
+  :root { --carta: #00386B; --foglio: #0A4679; --testata: #002C55; --tenue: #B9CCE0; --giallo: #FCD116; --blu-scuro: #00263F; }
+  body { margin: 0; min-height: 100vh; background: var(--carta); color: #fff; font: 20px/1.3 system-ui, sans-serif; }
+  main { min-height: 100vh; box-sizing: border-box; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+  h1 { margin: 0; font-size: 1.5em; line-height: 1.15; }
+  p { margin: 0; color: var(--tenue); }
+  .stato { font-weight: 700; color: var(--giallo); min-height: 1.3em; }
+  .risposte { display: flex; flex-direction: column; gap: 12px; }
+  button { font: inherit; font-weight: 700; color: #fff; background: var(--foglio); border: 3px solid var(--tenue); border-radius: 20px; padding: 18px 20px; min-height: 72px; text-align: left; cursor: pointer; }
+  button:disabled { opacity: .5; }
+  button.scelta { background: var(--giallo); border-color: var(--giallo); color: var(--blu-scuro); }
+  .codice { margin-top: auto; font-size: .8em; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="testo">Quizzone</h1>
+  <p class="stato" id="stato">Mi collego…</p>
+  <div class="risposte" id="risposte"></div>
+  <p class="codice" id="codice"></p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var p = new URLSearchParams(location.search);
+  var stanza = (p.get('s') || '').toUpperCase();
+  var codice = (p.get('c') || '').toUpperCase();
+  var base = location.origin + '/api/stanze/' + stanza;
+  var testo = document.getElementById('testo');
+  var stato = document.getElementById('stato');
+  var risposte = document.getElementById('risposte');
+  var chiave = 'qz.' + stanza + '.' + codice;
+  var votata = -1;      // ultima domanda votata da questo codice
+  try { votata = Number(sessionStorage.getItem(chiave) || -1); } catch (e) {}
+  var mostrata = null;  // domanda attualmente a schermo
+
+  document.getElementById('codice').textContent = stanza && codice ? 'Stanza ' + stanza + ' · codice ' + codice : '';
+  if (!stanza || !codice) { testo.textContent = 'Manca il codice'; stato.textContent = 'Inquadra di nuovo il QR.'; return; }
+
+  function spegni(si) { Array.prototype.forEach.call(risposte.children, function (b) { b.disabled = si; }); }
+  function pulisci(titolo, messaggio) { mostrata = null; risposte.textContent = ''; testo.textContent = titolo; stato.textContent = messaggio; }
+
+  function mostra(s) {
+    if (s.domanda === null) { pulisci('Quizzone', 'Aspetta la prima domanda.'); return; }
+    if (votata === s.domanda) { pulisci(s.testo, 'Ricevuto! Aspetta la prossima.'); return; }
+    if (!s.aperta) { pulisci(s.testo, 'Domanda chiusa. Aspetta la prossima.'); return; }
+    if (mostrata === s.domanda) return;
+    mostrata = s.domanda;
+    testo.textContent = s.testo;
+    stato.textContent = 'Scegli una risposta';
+    risposte.textContent = '';
+    s.risposte.forEach(function (r, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = r;
+      b.addEventListener('click', function () { vota(s.domanda, i, b); });
+      risposte.appendChild(b);
+    });
+  }
+
+  function vota(n, scelta, bottone) {
+    spegni(true);
+    bottone.classList.add('scelta');
+    fetch(base + '/voti', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codice: codice, domanda: n, scelta: scelta }) })
+      .then(function (r) {
+        if (r.status === 201 || r.status === 409) {
+          votata = n;
+          try { sessionStorage.setItem(chiave, String(n)); } catch (e) {}
+          stato.textContent = r.status === 201 ? 'Ricevuto!' : 'Avevi già votato.';
+          return;
+        }
+        if (r.status === 410) stato.textContent = 'Troppo tardi: la domanda è chiusa.';
+        else if (r.status === 403) stato.textContent = 'Codice sconosciuto: chiedi a chi conduce.';
+        else stato.textContent = 'Non è andata: riprova.';
+        bottone.classList.remove('scelta');
+        if (r.status !== 410) spegni(false);
+      })
+      .catch(function () { stato.textContent = 'Niente rete: riprova.'; bottone.classList.remove('scelta'); spegni(false); });
+  }
+
+  /* Si chiede lo stato ogni 2 secondi; si smette se la stanza non esiste più o dopo due ore
+     (un telefono dimenticato aperto consumerebbe le richieste gratuite del server). */
+  var timer = null;
+  var aperta = Date.now();
+  /* Piano gratuito di Cloudflare: circa 1.000 richieste al minuto in tutto. Con tanti telefoni ognuno chiede
+     lo stato meno spesso: ogni 2 s fino a 25 telefoni, ogni 4 s fino a 50, ogni 6 s oltre (fino a circa 90). */
+  var passo = 2000;
+  function ritmo(codici) {
+    var nuovo = codici <= 25 ? 2000 : codici <= 50 ? 4000 : 6000;
+    if (nuovo === passo) return;
+    passo = nuovo;
+    clearInterval(timer);
+    timer = setInterval(aggiorna, passo);
+  }
+  function aggiorna() {
+    if (Date.now() - aperta > 2 * 60 * 60 * 1000) { clearInterval(timer); pulisci('Quizzone', 'Pagina ferma da due ore: ricaricala.'); return; }
+    fetch(base + '/stato', { cache: 'no-store' })
+      .then(function (r) {
+        if (r.status === 404) { clearInterval(timer); pulisci('Stanza sconosciuta', 'La partita è finita, oppure il codice è sbagliato.'); return null; }
+        return r.json();
+      })
+      .then(function (s) { if (s) { mostra(s); ritmo(s.codici || 0); } })
+      .catch(function () { stato.textContent = 'Niente rete…'; });
+  }
+  aggiorna();
+  timer = setInterval(aggiorna, passo);
+}());
+</script>
+</body>
+</html>

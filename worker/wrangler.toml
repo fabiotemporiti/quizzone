@@ -1,0 +1,17 @@
+# Il voto dal telefono del Quizzone: API delle stanze e pagina vota.html.
+# Il database D1 «quizzone» si crea con: npx wrangler@4 d1 create quizzone
+name = "quizzone-voti"
+main = "worker.js"
+compatibility_date = "2026-09-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none"      # /vota.html resta /vota.html: è l'indirizzo stampato nei QR
+
+[[d1_databases]]
+binding = "DB"
+database_name = "quizzone"
+database_id = "34eef920-7ff2-4a40-bf94-98670cb7f88c"

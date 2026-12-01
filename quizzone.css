@@ -1,0 +1,120 @@
+/* Copyright 2026 Fabio Temporiti
+   SPDX-License-Identifier: EUPL-1.2 */
+/* Stile del Quizzone sopra comune.css (che resta identico al banchetto): schermata iniziale,
+   livelli, partecipanti, domanda, classifica, finestra sopra il tabellone. Misure in --u come il resto. */
+@font-face { font-family: 'Metal Mania'; src: url('risorse/MetalMania-Regular.ttf') format('truetype'); font-display: swap; }
+
+.qz-stage { padding-top: calc(var(--u) * 2); display: flex; flex-direction: column; min-height: 0; }
+.qz-late { margin-right: calc(var(--u) * 1); }
+
+/* Schermata iniziale: a sinistra le scelte, a destra chi partecipa, sotto il via */
+.qz-setup { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: minmax(0, 1fr) auto auto; column-gap: calc(var(--u) * 3); row-gap: calc(var(--u) * 1.5); }
+.qz-levels { grid-column: 1 / -1; }   /* cinque livelli: una riga a tutta larghezza sotto le due colonne */
+.qz-choices { display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); min-height: 0; overflow: auto; }
+.qz-choice { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1); align-items: center; }
+.qz-choice legend { float: left; width: 100%; margin-bottom: calc(var(--u) * .5); font-weight: 800; color: var(--tenue); font-size: calc(var(--u) * 2); }
+.qz-choice .btn.on { background: var(--giallo); border-color: var(--giallo); color: var(--blu-scuro); }
+.qz-net { width: 100%; color: var(--tenue); font-weight: 700; font-size: calc(var(--u) * 1.9); }
+.qz-net:empty { display: none; }
+.qz-level { display: flex; align-items: center; gap: calc(var(--u) * .9); text-align: left; padding: calc(var(--u) * .4) calc(var(--u) * 1.5) calc(var(--u) * .4) calc(var(--u) * .8); border-radius: calc(var(--u) * 2); }
+.qz-level-icon { width: calc(var(--u) * 3.9); height: calc(var(--u) * 3.9); }
+.qz-level-words { display: flex; flex-direction: column; line-height: 1.1; }
+.qz-level-name { font-size: calc(var(--u) * 2.3); }
+.qz-level-sub { font-weight: 400; font-size: calc(var(--u) * 1.45); opacity: .85; }
+.qz-level-incubo .qz-level-name { font-family: 'Metal Mania', Gabarito, sans-serif; font-weight: 400; font-size: calc(var(--u) * 3.2); letter-spacing: .03em; color: var(--rosso); }
+.qz-level-incubo.on .qz-level-name { color: inherit; }
+.qz-rules { width: 100%; font-size: calc(var(--u) * 2.2); }
+
+/* Incubo: fondo nero e rosso con un bagliore di fiamme in basso. Il testo resta bianco (mai rosso su nero):
+   il rosso va sulla barra del tempo, l'arancio prende il posto del giallo. Disegnato qui, senza immagini. */
+:root[data-livello='incubo'] {
+  --carta: #120404; --foglio: #3B0F0C; --testata: #240706; --linea: #6A1F18; --tenue: #E8B4A6;
+  --giallo: #F7941D; --evidenza: #FFB347; --cifra: var(--inchiostro);
+}
+:root[data-livello='incubo'] body {
+  background:
+    radial-gradient(60% 45% at 20% 108%, rgba(247, 148, 29, .55), transparent 70%),
+    radial-gradient(60% 45% at 80% 108%, rgba(224, 69, 58, .6), transparent 70%),
+    radial-gradient(90% 30% at 50% 112%, rgba(252, 209, 22, .35), transparent 70%),
+    var(--carta);
+  background-size: 200% 100%, 200% 100%, 100% 100%, auto;
+  animation: brace 8s ease-in-out infinite alternate;
+}
+@keyframes brace { from { background-position: 0 0, 100% 0, 0 0, 0 0; } to { background-position: 100% 0, 0 0, 0 0, 0 0; } }
+/* Incubo: la barra del tempo è una miccia che brucia, con la scintilla sulla punta. Il JS mette --fuse (da 1 a 0);
+   qui la larghezza vince sulla scaleX in linea, così la scintilla non viene schiacciata. */
+:root[data-livello='incubo'] .quiz-timer { transform: none !important; width: calc(var(--fuse, 1) * 100%); position: relative; height: calc(var(--u) * 1.1); border-radius: 99em; background: repeating-linear-gradient(100deg, #6B4E35 0 calc(var(--u) * .8), #3E2A1A calc(var(--u) * .8) calc(var(--u) * 1.6)); box-shadow: 0 0 calc(var(--u) * .6) rgba(0, 0, 0, .6); }
+:root[data-livello='incubo'] .quiz-timer::after { content: ''; position: absolute; right: calc(var(--u) * -1.2); top: 50%; width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); border-radius: 50%; transform: translateY(-50%); background: radial-gradient(circle, #FFFFFF 0 16%, #FCD116 30%, #F7941D 52%, rgba(224, 69, 58, 0) 72%); box-shadow: 0 0 calc(var(--u) * 2) #F7941D, 0 0 calc(var(--u) * 4.5) rgba(224, 69, 58, .85); opacity: clamp(0, calc(var(--fuse, 1) * 100), 1); animation: scintilla .16s steps(2) infinite alternate; }
+@keyframes scintilla { from { transform: translateY(-50%) scale(.75); } to { transform: translateY(-46%) scale(1.2); } }
+
+/* Incubo: a ogni risposta sbagliata un mostro ride cattivo, poi sparisce. Sopra tutto, non blocca i tocchi. */
+.qz-mostro { position: fixed; inset: 0 auto 0 0; width: 55vw; z-index: 14; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2); background: rgba(18, 4, 4, .55); pointer-events: none; }
+.qz-mostro[hidden] { display: none; }
+.qz-mostro img { width: min(52vh, 40vw); filter: drop-shadow(0 0 calc(var(--u) * 3) rgba(224, 69, 58, .9)); animation: risata 1.7s ease-in-out both; }
+.qz-risata { margin: 0; font-family: 'Metal Mania', Gabarito, sans-serif; font-size: calc(var(--u) * 9); letter-spacing: .06em; color: var(--rosso); text-shadow: 0 0 calc(var(--u) * 2) #F7941D; animation: risata 1.7s ease-in-out both; }
+@keyframes risata {
+  0% { transform: scale(.2) rotate(-12deg); opacity: 0; }
+  15% { transform: scale(1.15) rotate(7deg); opacity: 1; }
+  30% { transform: scale(1) rotate(-7deg); }
+  45% { transform: scale(1.1) rotate(7deg); }
+  60% { transform: scale(1) rotate(-5deg); }
+  80% { transform: scale(1.05) rotate(0); opacity: 1; }
+  100% { transform: scale(1.3) rotate(0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qz-mostro img, .qz-risata { animation: sfuma 1.7s ease-in-out both; }
+  :root[data-livello='incubo'] .quiz-timer::after { animation: none; }
+}
+@keyframes sfuma { 0% { opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+:root[data-livello='incubo'] .qz-overlay { background: rgba(18, 4, 4, .8); }
+
+.qz-people { display: flex; flex-direction: column; min-height: 0; gap: calc(var(--u) * 1); }
+.qz-add { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1); align-items: center; }
+.qz-name { flex: 1; min-width: 12ch; min-height: calc(var(--u) * 5.5); padding: 0 calc(var(--u) * 2); border-radius: 99em; border: calc(var(--u) * .25) solid var(--tenue); background: var(--foglio); color: var(--inchiostro); font: inherit; font-weight: 700; font-size: calc(var(--u) * 2.2); user-select: text; -webkit-user-select: text; }
+.qz-add-error { width: 100%; min-height: 1.3em; color: var(--rosa); font-weight: 700; }
+.qz-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; gap: calc(var(--u) * .8); align-content: flex-start; }
+.qz-person { display: flex; align-items: center; gap: calc(var(--u) * 1); padding: calc(var(--u) * .6) calc(var(--u) * 1.6); border-radius: 99em; background: var(--foglio); border: calc(var(--u) * .25) solid var(--linea); font-weight: 700; font-size: calc(var(--u) * 2.2); }
+.qz-person.with-code { flex-direction: column; border-radius: calc(var(--u) * 1.6); padding: calc(var(--u) * 1); }
+.qz-person .qr { width: calc(var(--u) * 13); }
+.qz-code { font-family: ui-monospace, monospace; letter-spacing: .12em; font-size: calc(var(--u) * 2); }
+.qz-setup-actions { grid-column: 1 / -1; display: flex; gap: calc(var(--u) * 1.5); align-items: center; }
+
+/* Domanda: risposte a sinistra, spiegazione e pulsanti a destra (come il quiz del banchetto) */
+.qz-round { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.35fr 1fr; grid-template-rows: auto minmax(0, 1fr); column-gap: calc(var(--u) * 3); }
+.qz-round .quiz-timer { grid-column: 1 / -1; }
+.qz-answers .quiz-answer { display: flex; align-items: center; gap: calc(var(--u) * 1); }
+.qz-count { margin-left: auto; padding: 0 .6em; border-radius: 99em; background: var(--testata); color: var(--inchiostro); font-size: .8em; }
+.qz-side { display: flex; flex-direction: column; gap: calc(var(--u) * 1.5); min-height: 0; }
+.qz-feedback h2 { font-size: calc(var(--u) * 3.4); color: var(--evidenza); }
+.qz-actions { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1); margin-top: auto; }
+
+/* Classifica: il pulsante «Avanti» sta accanto al titolo, così la tabella prende tutta l'altezza che resta */
+[data-app='quizzone'] .intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: calc(var(--u) * 3); align-items: center; }
+[data-app='quizzone'] .intro h1, [data-app='quizzone'] .intro .hint { grid-column: 1; }
+.qz-head-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: calc(var(--u) * 1); }
+.qz-ranking { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* Classifica a colonne: si legge dall'alto in basso, prima colonna poi seconda; quante colonne lo decide il JS
+   (--cols, --rows, da QZLogic.colonne): quante servono perché tutti stiano nelle righe che entrano nello schermo, al massimo quattro. */
+.qz-table { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 1), auto); grid-auto-flow: column; gap: calc(var(--u) * 1); align-content: start; }
+.qz-row { display: flex; align-items: center; gap: calc(var(--u) * 1.5); padding: calc(var(--u) * 1) calc(var(--u) * 2); border-radius: calc(var(--u) * 1.6); background: var(--foglio); font-weight: 800; font-size: calc(var(--u) * 3); }
+.qz-row.first { background: var(--giallo); color: var(--blu-scuro); }
+.qz-pos { flex: 0 0 2ch; }
+.qz-who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qz-points { font-size: calc(var(--u) * 3.6); }
+.qz-table.tight .qz-row { font-size: calc(var(--u) * 2.4); padding: calc(var(--u) * .7) calc(var(--u) * 1.5); }   /* tre o quattro colonne: righe più basse, così ne stanno di più */
+.qz-table.tight .qz-points { font-size: calc(var(--u) * 2.8); }
+
+/* Finestra sopra il tabellone: chi ha risposto, nome di chi arriva tardi */
+.qz-overlay { position: fixed; z-index: 15; inset: 0; background: rgba(0, 38, 63, .75); display: flex; align-items: center; justify-content: center; padding: calc(var(--u) * 3); }
+.qz-dialog { width: min(92vw, calc(var(--u) * 90)); max-height: 90vh; overflow: auto; background: var(--foglio); border: calc(var(--u) * .3) solid var(--tenue); border-radius: calc(var(--u) * 2); padding: calc(var(--u) * 2.4); display: flex; flex-direction: column; gap: calc(var(--u) * 1.5); }
+.qz-dialog h2 { color: var(--evidenza); }
+.qz-dialog-body { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1); }
+.qz-dialog-body .btn.big { flex: 1 1 40%; }
+.qz-dialog-body .qz-person { list-style: none; margin: 0 auto; }
+.qz-dialog-actions { display: flex; gap: calc(var(--u) * 1); justify-content: flex-end; }
+
+@media (orientation: portrait) {
+  .qz-setup, .qz-round { grid-template-columns: 1fr; }
+  .qz-table { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; }
+  .qz-mostro { width: 100vw; height: 55vh; }
+}

@@ -1,0 +1,82 @@
+<!doctype html>
+<!--
+  Copyright 2026 Fabio Temporiti
+  SPDX-License-Identifier: EUPL-1.2
+-->
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Quizzone</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="comune.css">
+<link rel="stylesheet" href="quizzone.css">
+</head>
+<body data-app="quizzone">
+<main class="app">
+  <section class="intro">
+    <h1></h1>
+    <p class="hint"></p>
+    <div class="qz-head-actions" hidden></div>
+  </section>
+  <section class="stage qz-stage">
+    <div class="qz-setup" hidden>
+      <div class="qz-choices">
+        <fieldset class="qz-choice" data-key="voto"><legend></legend>
+          <button type="button" class="btn" data-value="mano"></button>
+          <button type="button" class="btn" data-value="telefono"></button>
+          <span class="qz-net" aria-live="polite"></span>
+        </fieldset>
+        <fieldset class="qz-choice" data-key="gruppo"><legend></legend>
+          <button type="button" class="btn" data-value="persone"></button>
+          <button type="button" class="btn" data-value="squadre"></button>
+        </fieldset>
+      </div>
+      <div class="qz-people">
+        <form class="qz-add">
+          <input class="qz-name" type="text" maxlength="30" autocomplete="off">
+          <button class="btn primary" type="submit"></button>
+          <span class="qz-add-error" aria-live="polite"></span>
+        </form>
+        <ul class="qz-list"></ul>
+      </div>
+      <fieldset class="qz-choice qz-levels" data-key="livello"><legend></legend></fieldset>
+      <div class="qz-setup-actions">
+        <button class="btn primary big qz-go" type="button"></button>
+        <button class="btn qz-resume" type="button" hidden></button>
+      </div>
+    </div>
+    <div class="qz-round" hidden>
+      <div class="quiz-timer" aria-hidden="true"></div>
+      <div class="quiz-answers qz-answers"></div>
+      <div class="qz-side">
+        <div class="qz-feedback" aria-live="polite" hidden>
+          <h2 class="qz-result"></h2>
+          <p class="quiz-why"></p>
+          <div class="cite-slot"></div>
+        </div>
+        <div class="qz-actions"></div>
+      </div>
+    </div>
+    <div class="qz-mostro" aria-hidden="true" hidden><img alt=""><p class="qz-risata"></p></div>
+    <div class="qz-ranking" hidden>
+      <ol class="qz-table"></ol>
+    </div>
+  </section>
+</main>
+<div class="qz-overlay" hidden>
+  <div class="qz-dialog" role="dialog">
+    <h2></h2>
+    <div class="qz-dialog-body"></div>
+    <div class="qz-dialog-actions"></div>
+  </div>
+</div>
+<script src="domande.js"></script>
+<script src="logica.js"></script>
+<script src="logica-quizzone.js"></script>
+<script src="risorse/qrcode.js"></script>
+<script src="rete.js"></script>
+<script src="comune.js"></script>
+<script src="quizzone.js"></script>
+</body>
+</html>
